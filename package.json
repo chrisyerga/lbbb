@@ -2,6 +2,10 @@
   "name": "lbbb",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "imports": {
     "#/*": "./src/*",
     "#convex/*": "./convex/*"
@@ -12,9 +16,12 @@
     "start": "node .output/server/index.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "typecheck:core": "tsc -p packages/generation-core/tsconfig.json --noEmit",
+    "typecheck:lbbb-adapter": "tsc -p packages/generation-lbbb/tsconfig.json --noEmit",
     "lint": "eslint",
     "format": "prettier --write . && eslint --fix",
     "check": "npm run typecheck && npm run lint",
+    "mobile:bedtime": "pnpm --filter @lindale/bedtime-mobile start",
     "convex:dev": "convex dev",
     "convex:deploy": "convex deploy",
     "test": "vitest run --config vitest.config.ts",
@@ -68,11 +75,5 @@
   "packageManager": "pnpm@10.20.0",
   "engines": {
     "node": ">=22.12.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "lightningcss"
-    ]
   }
 }
