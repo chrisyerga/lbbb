@@ -81,3 +81,16 @@ Convex agent skills for common tasks can be installed by running
 `npx convex ai-files install`.
 
 <!-- convex-ai-end -->
+
+## Cursor Cloud specific instructions
+
+This is a pnpm monorepo (`packageManager: pnpm@10.20.0`, `pnpm-workspace.yaml`). The product is the root **LBBB** web app: TanStack Start (Vite, port 3000) + a Convex backend (`convex/`). Two workspace packages (`packages/generation-*`) and a secondary Expo app (`apps/bedtime-mobile`) also live here.
+
+- **Use pnpm, not npm.** `npm ci` / `npm install` fail with `EUNSUPPORTEDPROTOCOL workspace:*` because `apps/bedtime-mobile` and `packages/generation-lbbb` use the pnpm `workspace:*` protocol. The README/CI/Dockerfile say `npm`, but only pnpm works here. Deps are refreshed automatically by the startup update script (`pnpm install`).
+- **Run the Convex backend without a login** via anonymous mode: `CONVEX_AGENT_MODE=anonymous npx convex dev --typecheck=disable`. It provisions a local deployment on `http://127.0.0.1:3210` and writes `CONVEX_DEPLOYMENT`, `VITE_CONVEX_URL`, `VITE_CONVEX_SITE_URL` to `.env.local`. `--typecheck=disable` is needed because Convex's bundled `tsc -p convex/tsconfig.json` reports `Cannot find name 'process'` (that standalone config omits `@types/node`); this is harmless — the authoritative check is `npm run typecheck` (`tsc --noEmit`), which passes.
+- **Convex Auth needs JWT keys set on the deployment** (`@convex-dev/auth` init does not support self-hosted/anonymous backends). Generate an RS256 keypair (the repo's `scripts/generate-auth-keys.mjs` needs `jose`; Node's built-in `crypto` works too) and set `JWT_PRIVATE_KEY` + `JWKS` via `npx convex env set --from-file ...`. Also set `SITE_URL=http://localhost:3000` and `ADMIN_EMAILS=<your dev email>`. See `docs/local-dev.md`. These env vars live on the deployment (persist in the local backend), not in the repo.
+- **Dev sign-in without OAuth:** set `VITE_DEV_AUTH_EMAIL` / `VITE_DEV_AUTH_PASSWORD` in `.env.local` (match `ADMIN_EMAILS` for admin). The app auto-signs-in on load; `/login` also has a "Local dev" panel.
+- **Seed catalog data** (narrators/traits/art styles) once: `CONVEX_AGENT_MODE=anonymous npx convex run seedNarrators:seedCatalogInternal`.
+- **Services to run (both required):** Convex dev (above) and `npm run dev` (Vite on :3000). Standard scripts (`lint`, `test`, `build`, `typecheck`) are in `package.json` and run with `npm run <script>` after deps are installed.
+- **AI generation** (blog text/images) calls OpenAI/OpenRouter and only completes when `OPENAI_API_KEY` or `OPENROUTER_API_KEY` is set on the Convex deployment. This is optional — the rest of the app (auth, pets, cast, memories) works without it.
+- Running `npx convex dev` regenerates local-only files (`convex/tsconfig.json`, `.claude/`) and may touch `convex/_generated/ai/*` and skill files; these are environment artifacts, not code changes to commit.
